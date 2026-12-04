@@ -1,36 +1,26 @@
 {
-  "name": "Shopify App Developer Leads & Support Emails to Google Sheets (Apify)",
+  "name": "Shopify App Store & Developer Leads Scraper to webhook",
   "nodes": [
-    {
-      "parameters": {
-        "content": "## Shopify App Store Developer Leads\n\nScrapes Shopify App Store listings by keyword or category via `evpp/shopify-app-store-leads`, extracts developer name, verified support email, website, rating, review count, and pricing tier, filters for apps with support emails, and upserts clean B2B prospect rows into Google Sheets.\n\n### Setup (2 minutes)\n1. Connect your **Apify API** credential on `Scrape Shopify Apps`.\n2. Change `query` (e.g. `reviews`, `marketing`, `email`, `upsell`, `seo`) and `maxItems`.\n3. Connect **Google Sheets** and set your Spreadsheet ID.\n4. Run once or enable the weekly schedule.",
-        "height": 300,
-        "width": 420
-      },
-      "id": "sh-note-1",
-      "name": "Setup Guide",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [-260, -240]
-    },
     {
       "parameters": {
         "rule": {
           "interval": [
             {
-              "field": "weeks",
-              "triggerAtDay": [1],
-              "triggerAtHour": 9,
-              "triggerAtMinute": 30
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
             }
           ]
         }
       },
-      "id": "sh-trigger-1",
-      "name": "Weekly Monday 9:30 AM",
+      "id": "3980ccaa-40e1-4a97-8ffa-339f65f8fea7",
+      "name": "Run every morning",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [-200, 140]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {
@@ -45,100 +35,80 @@
           "cachedResultName": "evpp/shopify-app-store-leads",
           "cachedResultUrl": "https://apify.com/evpp/shopify-app-store-leads"
         },
-        "customBody": "{\n  \"query\": \"marketing\",\n  \"enrichDetails\": true,\n  \"maxItems\": 100\n}",
+        "customBody": "{\n  \"query\": \"reviews\",\n  \"enrichDetails\": true,\n  \"maxItems\": 25\n}",
         "timeout": 300,
         "memory": 512,
         "build": "latest",
         "authentication": "apifyApi"
       },
-      "id": "sh-apify-1",
-      "name": "Scrape Shopify Apps",
+      "id": "50227b9e-32be-4092-8153-603fba5bf7d6",
+      "name": "Run Shopify App Store & Developer Leads Scraper",
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 1,
-      "position": [60, 140],
+      "position": [
+        280,
+        0
+      ],
       "credentials": {
         "apifyApi": {
-          "name": "Apify API"
+          "name": "<your credential>"
         }
       }
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "leftValue": "",
-            "typeValidation": "loose"
-          },
-          "conditions": [
-            {
-              "id": "has-email",
-              "leftValue": "={{ $json.supportEmail || '' }}",
-              "rightValue": "@",
-              "operator": {
-                "type": "string",
-                "operation": "contains"
-              }
-            }
-          ],
-          "combinator": "and"
-        }
+        "method": "POST",
+        "url": "https://webhook.site/your-unique-url",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
       },
-      "id": "sh-filter-1",
-      "name": "Keep Apps With Support Email",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2,
-      "position": [320, 140]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            { "id": "s1", "name": "app_name", "value": "={{ $json.name }}", "type": "string" },
-            { "id": "s2", "name": "developer", "value": "={{ $json.developerName || '' }}", "type": "string" },
-            { "id": "s3", "name": "support_email", "value": "={{ $json.supportEmail || '' }}", "type": "string" },
-            { "id": "s4", "name": "developer_url", "value": "={{ $json.developerUrl || '' }}", "type": "string" },
-            { "id": "s5", "name": "rating", "value": "={{ $json.rating ?? '' }}", "type": "string" },
-            { "id": "s6", "name": "reviews", "value": "={{ $json.reviewCount ?? '' }}", "type": "string" },
-            { "id": "s7", "name": "pricing", "value": "={{ $json.pricingTier || '' }}", "type": "string" },
-            { "id": "s8", "name": "app_url", "value": "={{ $json.url || '' }}", "type": "string" }
-          ]
-        }
-      },
-      "id": "sh-set-1",
-      "name": "Format Prospect Row",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [580, 140]
-    },
-    {
-      "parameters": {
-        "operation": "appendOrUpdate",
-        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
-        "sheetName": { "__rl": true, "value": "Shopify App Leads", "mode": "name" },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "matchingColumns": ["app_url"]
-        }
-      },
-      "id": "sh-sheets-1",
-      "name": "Upsert to Google Sheets",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [840, 140],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "name": "Google Sheets"
-        }
-      }
+      "id": "3537b77c-5429-43d8-a2ce-04041a872cd7",
+      "name": "Send results to webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        0
+      ]
     }
   ],
   "connections": {
-    "Weekly Monday 9:30 AM": { "main": [[{ "node": "Scrape Shopify Apps", "type": "main", "index": 0 }]] },
-    "Scrape Shopify Apps": { "main": [[{ "node": "Keep Apps With Support Email", "type": "main", "index": 0 }]] },
-    "Keep Apps With Support Email": { "main": [[{ "node": "Format Prospect Row", "type": "main", "index": 0 }]] },
-    "Format Prospect Row": { "main": [[{ "node": "Upsert to Google Sheets", "type": "main", "index": 0 }]] }
+    "Run every morning": {
+      "main": [
+        [
+          {
+            "node": "Run Shopify App Store & Developer Leads Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Shopify App Store & Developer Leads Scraper": {
+      "main": [
+        [
+          {
+            "node": "Send results to webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" },
-  "tags": ["apify", "shopify", "lead-generation", "google-sheets"]
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    "apify",
+    "web-scraping",
+    "shopify-app-store-leads"
+  ]
 }
